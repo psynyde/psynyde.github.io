@@ -36,6 +36,14 @@ dist/posts/<slug>/og.png         Generated 2400×1260 social image for each post
 dist/                            Generated output
 ```
 
+Generated `.css`, `.js`, and `.html` assets are minified in memory before they
+are written to `dist/`: [Lightning CSS](https://lightningcss.dev/) for
+stylesheets, [Oxc](https://oxc.rs/) for JavaScript, and
+[minify-html](https://crates.io/crates/minify-html) for pages (including inline
+`<style>` and `<script>` blocks). Sources in `static/` and `templates/` stay
+readable; fonts, images, icons, and the web manifest are copied unchanged. Each
+file lands in `dist/` once, already optimized.
+
 ### Site settings
 
 `site.toml` uses simple flat `key = value` lines:

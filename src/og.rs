@@ -40,7 +40,7 @@ static ENGINE: LazyLock<TypstEngine<TypstTemplateMainFile>> = LazyLock::new(|| {
         ])
         .with_static_file_resolver([(
             "favicon.svg",
-            include_bytes!("../static/icons/favicon.svg").as_slice(),
+            include_bytes!("../static/favicon.svg").as_slice(),
         )])
         .build()
 });

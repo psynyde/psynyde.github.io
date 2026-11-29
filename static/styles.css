@@ -1,5 +1,3 @@
-/* Chiri-inspired plain CSS for the Rust static site generator. */
-
 @font-face {
   font-family: 'Inter';
   font-style: normal;
@@ -22,6 +20,8 @@
     U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
+/* 2. Theme tokens */
+
 :root,
 html.light {
   --content-width: 35rem;
@@ -32,7 +32,6 @@ html.light {
 
   --font-size-s: 0.8125rem;
   --font-size-m: 0.9375rem;
-  --font-size-l: 1.0625rem;
 
   --font-weight-light: 350;
   --font-weight-regular: 400;
@@ -50,19 +49,8 @@ html.light {
   --selection: #dfdad9;
   --code-border: #cecacd;
   --code-bg: #f4ede8;
+  --subtle-bg: #faf4ed;
   --mark: rgba(234, 157, 52, 0.35);
-
-  --astro-code-foreground: #575279;
-  --astro-code-background: #faf4ed;
-  --astro-code-token-constant: #ea9d34;
-  --astro-code-token-string: #ea9d34;
-  --astro-code-token-comment: #797593;
-  --astro-code-token-keyword: #286983;
-  --astro-code-token-parameter: #907aa9;
-  --astro-code-token-function: #d7827e;
-  --astro-code-token-string-expression: #ea9d34;
-  --astro-code-token-punctuation: #797593;
-  --astro-code-token-link: #56949f;
 
   color-scheme: light;
 }
@@ -76,22 +64,13 @@ html.dark {
   --selection: rgba(255, 255, 255, 0.08);
   --code-border: #333333;
   --code-bg: rgba(255, 255, 255, 0.04);
+  --subtle-bg: rgba(255, 255, 255, 0.03);
   --mark: #545b37;
-
-  --astro-code-foreground: rgba(255, 255, 255, 0.9);
-  --astro-code-background: rgba(255, 255, 255, 0.03);
-  --astro-code-token-constant: rgba(255, 255, 255, 0.9);
-  --astro-code-token-string: rgba(255, 255, 255, 0.9);
-  --astro-code-token-comment: rgba(255, 255, 255, 0.35);
-  --astro-code-token-keyword: rgba(255, 255, 255, 0.55);
-  --astro-code-token-parameter: rgba(255, 255, 255, 0.9);
-  --astro-code-token-function: rgba(255, 255, 255, 0.9);
-  --astro-code-token-string-expression: rgba(255, 255, 255, 0.55);
-  --astro-code-token-punctuation: rgba(255, 255, 255, 0.55);
-  --astro-code-token-link: rgba(255, 255, 255, 0.55);
 
   color-scheme: dark;
 }
+
+/* 3. Base & layout */
 
 html {
   background-color: var(--bg);
@@ -200,7 +179,7 @@ main {
     'ordn' 1;
 }
 
-/* Header */
+/* 4. Header & theme toggle */
 
 header {
   margin: 0;
@@ -244,7 +223,6 @@ header a {
 }
 
 /* `.prose *` resets padding, so restore the toggle's left padding here. */
-
 .prose .post-theme-toggle {
   padding-left: 0.5rem;
 }
@@ -277,7 +255,7 @@ html.light .theme-toggle .solid-circle {
   transform: translateX(-0.625rem);
 }
 
-/* About + post list on the index */
+/* 5. Index & post list */
 
 .about:not(:empty) {
   margin-bottom: 1.25rem;
@@ -386,7 +364,7 @@ html.light .theme-toggle .solid-circle {
   height: 3rem;
 }
 
-/* Footer */
+/* 6. Footer & clock */
 
 footer {
   font-size: 0.875rem;
@@ -395,6 +373,11 @@ footer {
   color: var(--text-secondary);
   opacity: 0.75;
   margin-top: 4rem;
+}
+
+.copyright .date,
+.footer-time .date {
+  opacity: 1;
 }
 
 .footer-content {
@@ -408,11 +391,6 @@ footer {
 .copyright,
 .footer-time {
   white-space: nowrap;
-}
-
-.copyright .date,
-.footer-time .date {
-  opacity: 1;
 }
 
 .footer-time {
@@ -476,7 +454,9 @@ footer {
   transform: rotate(calc(var(--hours-deg) * 1deg));
 }
 
-/* Prose */
+/* 7. Prose */
+
+/* 7.1 Typography */
 
 .prose * {
   margin: 0;
@@ -537,78 +517,6 @@ footer {
   margin: 1.75em 0;
 }
 
-.prose table {
-  table-layout: fixed;
-  width: 100%;
-  border-collapse: separate;
-  border-spacing: 0;
-  margin: 1.75em 0;
-  font-size: var(--font-size-m);
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  overflow: hidden;
-}
-
-.prose th,
-.prose td {
-  border: none;
-  border-right: 1px solid var(--border);
-  border-bottom: 1px solid var(--border);
-  padding: 0.5em 1em;
-  text-align: left;
-}
-
-.prose th:last-child,
-.prose td:last-child {
-  border-right: none;
-}
-
-.prose tr:last-child td {
-  border-bottom: none;
-}
-
-.prose th {
-  background: var(--astro-code-background);
-  font-weight: var(--font-weight-bold);
-}
-
-.prose img {
-  max-width: 100%;
-  height: auto;
-  display: block;
-  margin: 2em 0;
-}
-
-.prose figure {
-  margin-bottom: 2em;
-  text-align: center;
-}
-
-.prose figure img {
-  margin-bottom: 1em;
-}
-
-.prose figure figcaption {
-  color: var(--text-secondary);
-  font-size: var(--font-size-s);
-  text-align: center;
-}
-
-.prose code {
-  padding: 2.5px 3.5px;
-  border-radius: 5px;
-  background-color: var(--code-bg);
-  border: 0.5px solid var(--border);
-  font-family: var(--mono);
-  font-size: 0.9em;
-  font-feature-settings:
-    'liga' 0,
-    'calt' 0;
-  -webkit-font-feature-settings:
-    'liga' 0,
-    'calt' 0;
-}
-
 .prose blockquote {
   border-left: 2px solid var(--border);
   margin: 0 0 1.75em 0.125em;
@@ -625,126 +533,8 @@ footer {
   margin-top: 0.5em;
 }
 
-.prose ul {
-  list-style-type: none;
-  padding-left: 0;
-  margin-left: 1rem;
-  margin-bottom: 1.75em;
-  line-height: 1.75;
-}
-
-.prose ul ul {
-  margin-left: 0.625rem;
-  margin-top: 0.5em;
-  margin-bottom: 0.5em;
-}
-
-.prose ul li {
-  position: relative;
-  padding-left: 0.125rem;
-  margin-bottom: 0.5em;
-}
-
-.prose ul li:last-child {
-  margin-bottom: 0;
-}
-
-.prose ul li > ul {
-  margin-top: 0.5em;
-  margin-bottom: 0.5em;
-}
-
-.prose ul li::before {
-  --size: 0.3125rem;
-  content: '';
-  position: absolute;
-  left: -0.785rem;
-  top: calc((1.75em - var(--size)) / 2);
-  width: var(--size);
-  height: var(--size);
-  border-radius: 50%;
-  background-color: var(--text-tertiary);
-}
-
-.prose ol {
-  list-style-position: outside;
-  padding-left: 0;
-  margin-left: 1.25rem;
-  margin-bottom: 1.75em;
-  counter-reset: item;
-}
-
-.prose ol li {
-  display: block;
-  position: relative;
-  padding-left: 0.125rem;
-  margin-bottom: 0.5em;
-}
-
-.prose ol li:last-child {
-  margin-bottom: 0;
-}
-
-.prose ol li::before {
-  content: counter(item) '.';
-  counter-increment: item;
-  position: absolute;
-  left: -1.15rem;
-  width: 1.5rem;
-  text-align: left;
-  color: var(--text-secondary);
-  opacity: 0.75;
-  font-variant-numeric: tabular-nums;
-}
-
-.prose ul.contains-task-list {
-  list-style: none;
-  margin-left: 0;
-  white-space: nowrap;
-}
-
-.prose ul.contains-task-list li::before {
-  content: none;
-}
-
-.prose ul.contains-task-list li.task-list-item {
-  padding-left: 0.125em;
-  margin-bottom: 0.5em;
-}
-
-.prose ul.contains-task-list li.task-list-item:last-child {
-  margin-bottom: 0;
-}
-
-.prose ul.contains-task-list li.task-list-item input[type='checkbox'] {
-  margin-right: 0.625em;
-  position: relative;
-  top: 0.15em;
-  width: 1em;
-  height: 1em;
-  border: 1.35px solid var(--text-tertiary);
-  border-radius: 4px;
-  background: transparent;
-  appearance: none;
-  -webkit-appearance: none;
-}
-
-.prose ul.contains-task-list li.task-list-item input[type='checkbox']:checked {
-  background: var(--code-bg);
-  opacity: 0.75;
-}
-
-.prose ul.contains-task-list li.task-list-item input[type='checkbox']:checked::after {
-  content: '✓';
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-45%, -55%);
-  font-family: var(--sans);
-  font-size: 10px;
-  font-weight: 650;
-  color: var(--text-primary);
-  opacity: 0.55;
+.prose cite {
+  font-style: normal;
 }
 
 .prose sup,
@@ -803,30 +593,176 @@ footer {
   color: var(--text-secondary);
 }
 
-.prose .markdown-alert {
+/* GitHub-style alerts are emitted as `<blockquote class="markdown-alert-*">`. */
+.prose blockquote[class^='markdown-alert-'] {
   border-left: 2px solid var(--border);
   padding-left: 1.25em;
   margin: 1.75em 0;
   color: var(--text-secondary);
 }
 
-/* Footnotes: Chiri's wrapper plus pulldown-cmark's definition markup. */
+/* 7.2 Tables & media */
 
-.prose .footnotes {
-  margin-top: 4rem;
-  padding-top: 1.75rem;
-  position: relative;
+.prose table {
+  table-layout: fixed;
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  margin: 1.75em 0;
+  font-size: var(--font-size-m);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow: hidden;
 }
 
-.prose .footnotes::before {
+.prose th,
+.prose td {
+  border: none;
+  border-right: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  padding: 0.5em 1em;
+  text-align: left;
+}
+
+.prose th:last-child,
+.prose td:last-child {
+  border-right: none;
+}
+
+.prose tr:last-child td {
+  border-bottom: none;
+}
+
+.prose th {
+  background: var(--subtle-bg);
+  font-weight: var(--font-weight-bold);
+}
+
+.prose img {
+  max-width: 100%;
+  height: auto;
+  display: block;
+  margin: 2em 0;
+}
+
+.prose figure {
+  margin-bottom: 2em;
+  text-align: center;
+}
+
+.prose figure img {
+  margin-bottom: 1em;
+}
+
+.prose figure figcaption {
+  color: var(--text-secondary);
+  font-size: var(--font-size-s);
+  text-align: center;
+}
+
+/* 7.3 Lists */
+
+.prose ul {
+  list-style-type: none;
+  padding-left: 0;
+  margin-left: 1rem;
+  margin-bottom: 1.75em;
+  line-height: 1.75;
+}
+
+.prose ul ul {
+  margin-left: 0.625rem;
+  margin-top: 0.5em;
+  margin-bottom: 0.5em;
+}
+
+.prose ul li {
+  position: relative;
+  padding-left: 0.125rem;
+  margin-bottom: 0.5em;
+}
+
+.prose ul li:last-child {
+  margin-bottom: 0;
+}
+
+.prose ul li::before {
+  --size: 0.3125rem;
   content: '';
   position: absolute;
-  top: 0;
-  left: 0;
-  width: 4rem;
-  height: 1px;
-  background-color: var(--border);
+  left: -0.785rem;
+  top: calc((1.75em - var(--size)) / 2);
+  width: var(--size);
+  height: var(--size);
+  border-radius: 50%;
+  background-color: var(--text-tertiary);
 }
+
+.prose ol {
+  list-style-position: outside;
+  padding-left: 0;
+  margin-left: 1.25rem;
+  margin-bottom: 1.75em;
+  counter-reset: item;
+}
+
+.prose ol li {
+  display: block;
+  position: relative;
+  padding-left: 0.125rem;
+  margin-bottom: 0.5em;
+}
+
+.prose ol li:last-child {
+  margin-bottom: 0;
+}
+
+.prose ol li::before {
+  content: counter(item) '.';
+  counter-increment: item;
+  position: absolute;
+  left: -1.15rem;
+  width: 1.5rem;
+  text-align: left;
+  color: var(--text-secondary);
+  opacity: 0.75;
+  font-variant-numeric: tabular-nums;
+}
+
+/* pulldown-cmark emits task list items with a bare checkbox, without the
+   wrapper classes used by older versions. */
+.prose input[type='checkbox'] {
+  margin-right: 0.625em;
+  position: relative;
+  top: 0.15em;
+  width: 1em;
+  height: 1em;
+  border: 1.35px solid var(--text-tertiary);
+  border-radius: 4px;
+  background: transparent;
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+.prose input[type='checkbox']:checked {
+  background: var(--code-bg);
+  opacity: 0.75;
+}
+
+.prose input[type='checkbox']:checked::after {
+  content: '✓';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-45%, -55%);
+  font-family: var(--sans);
+  font-size: 10px;
+  font-weight: 650;
+  color: var(--text-primary);
+  opacity: 0.55;
+}
+
+/* 7.4 Footnotes */
 
 .prose .footnote-definition {
   margin-top: 1.75em;
@@ -858,9 +794,7 @@ footer {
   margin: 0;
 }
 
-.prose .footnote-reference,
-.prose [data-footnote-ref],
-.prose [data-footnote-backref] {
+.prose .footnote-reference {
   color: var(--text-secondary);
   opacity: 0.875;
   text-decoration: none;
@@ -868,9 +802,7 @@ footer {
   transition: color 0.2s ease-out;
 }
 
-.prose .footnote-reference:hover,
-.prose [data-footnote-ref]:hover,
-.prose [data-footnote-backref]:hover {
+.prose .footnote-reference:hover {
   color: var(--text-primary);
 }
 
@@ -913,14 +845,27 @@ footer {
   margin-top: 0.5em;
 }
 
-.prose cite {
-  font-style: normal;
+/* 7.5 Code blocks & copy button */
+
+.prose code {
+  padding: 2.5px 3.5px;
+  border-radius: 5px;
+  background-color: var(--code-bg);
+  border: 0.5px solid var(--border);
+  font-family: var(--mono);
+  font-size: 0.9em;
+  font-feature-settings:
+    'liga' 0,
+    'calt' 0;
+  -webkit-font-feature-settings:
+    'liga' 0,
+    'calt' 0;
 }
 
-/* Code blocks: token colors come from the generated code-theme.css. */
-
+/* Highlighted blocks get their token colors and background from the generated
+   code-theme.css; `--subtle-bg` covers plain blocks and table headers. */
 .prose pre {
-  background-color: var(--astro-code-background);
+  background-color: var(--subtle-bg);
   border: 1px solid var(--code-border);
   border-radius: 8px;
   padding: 1.25em 1.5em;
@@ -950,13 +895,13 @@ footer {
   font-size: var(--font-size-s);
 }
 
-/* Copy code button (mirrors Chiri's CopyCode.astro) */
-
-.copy-code-wrapper {
-  position: relative !important;
+@media (max-width: 768px) {
+  .prose pre {
+    padding: 1em 1.25em;
+  }
 }
 
-/* Keep for backward compatibility */
+.copy-code-wrapper,
 .copy-code-block {
   position: relative !important;
 }
@@ -1022,7 +967,7 @@ body[data-copy-code='disabled'] .copy-button {
   z-index: 1;
 }
 
-/* KaTeX */
+/* 7.6 Math (KaTeX) */
 
 .katex-mathml {
   display: none !important;
@@ -1053,7 +998,7 @@ body[data-copy-code='disabled'] .copy-button {
   vertical-align: baseline;
 }
 
-/* Back button */
+/* 8. Sidebar navigation */
 
 .prose .back-button,
 .page-content .back-button {
@@ -1099,8 +1044,6 @@ body[data-copy-code='disabled'] .copy-button {
   padding-left: 0.75rem;
   z-index: 10;
 }
-
-/* Chiri-style table of contents rail in posts. */
 
 .toc-container {
   width: 12rem;
@@ -1201,18 +1144,11 @@ body[data-copy-code='disabled'] .copy-button {
   opacity: 0;
 }
 
-.prose .toc-container .toc-level-1 .toc-link:hover::before,
-.prose .toc-container .toc-level-2 .toc-link:hover::before,
-.prose .toc-container .toc-level-3 .toc-link:hover::before {
-  width: 0.75rem;
-  transition: width 0.1s ease-out;
-}
-
 .prose .toc-container .toc-link.active {
   color: var(--text-primary);
 }
 
-/* Horizontal line indicators */
+/* Horizontal line indicators. */
 .prose .toc-container .toc-level-0 .toc-link::before,
 .prose .toc-container .toc-level-1 .toc-link::before,
 .prose .toc-container .toc-level-2 .toc-link::before,
@@ -1229,6 +1165,13 @@ body[data-copy-code='disabled'] .copy-button {
   transition: all 0.1s ease-out;
 }
 
+.prose .toc-container .toc-level-1 .toc-link:hover::before,
+.prose .toc-container .toc-level-2 .toc-link:hover::before,
+.prose .toc-container .toc-level-3 .toc-link:hover::before {
+  width: 0.75rem;
+  transition: width 0.1s ease-out;
+}
+
 .prose .toc-container .toc-link:hover::before,
 .prose .toc-container .toc-link.active::before {
   opacity: 0.8;
@@ -1241,7 +1184,7 @@ body[data-copy-code='disabled'] .copy-button {
   }
 }
 
-/* Chiri-style gradient mask under the top of the viewport. */
+/* 9. Gradient mask */
 
 .gradient-mask {
   --gradient-mask-image: linear-gradient(
@@ -1292,11 +1235,5 @@ body[data-copy-code='disabled'] .copy-button {
 @media (min-width: 768px) {
   .gradient-mask {
     height: 4rem;
-  }
-}
-
-@media (max-width: 768px) {
-  .prose pre {
-    padding: 1em 1.25em;
   }
 }

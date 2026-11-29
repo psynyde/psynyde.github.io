@@ -18,6 +18,7 @@
 
 #![forbid(unsafe_code)]
 
+pub mod minify;
 pub mod og;
 pub mod site;
 pub mod template;

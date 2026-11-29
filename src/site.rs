@@ -5,7 +5,7 @@
 //! - `content/about.md` — optional index-page intro
 //! - `content/posts/**/*.md` — posts; each becomes `dist/posts/<slug>/index.html`
 //! - `templates/*.html` — plain HTML templates with `{{ key }}` placeholders
-//! - `static/**` — copied verbatim into `dist/`
+//! - `static/**` — copied into `dist/` (CSS/JS minified along the way)
 //!
 //! Front matter is the same YAML-style block already captured by the Markdown
 //! renderer. Flat `key: value` pairs from Chiri-style posts are used for the
@@ -29,7 +29,7 @@ use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use crate::{
-    DEFAULT_THEME_FILE, TocItem, code_theme_css, escape_html, og, render_classed, template,
+    DEFAULT_THEME_FILE, TocItem, code_theme_css, escape_html, minify, og, render_classed, template,
     theme_for,
 };
 
@@ -190,7 +190,7 @@ pub fn build(options: &BuildOptions) -> io::Result<BuildSummary> {
 
     fs::create_dir_all(&options.output_dir)?;
     copy_dir_all(&options.static_dir, &options.output_dir)?;
-    fs::write(options.output_dir.join("code-theme.css"), code_css)?;
+    minify::write_asset(&options.output_dir.join("code-theme.css"), &code_css)?;
 
     let site_image = og::render_png(&og::Input {
         title: options.config.title.clone(),
@@ -392,7 +392,7 @@ fn collect_posts(
             },
         )?;
 
-        fs::write(post_dir.join("index.html"), page)?;
+        minify::write_asset(&post_dir.join("index.html"), &page)?;
 
         posts.push(Post {
             slug,
@@ -453,7 +453,7 @@ fn render_index(
         },
     )?;
 
-    fs::write(options.output_dir.join("index.html"), page)
+    minify::write_asset(&options.output_dir.join("index.html"), &page)
 }
 
 fn render_posts_page(
@@ -489,7 +489,7 @@ fn render_posts_page(
 
     let posts_dir = options.output_dir.join("posts");
     fs::create_dir_all(&posts_dir)?;
-    fs::write(posts_dir.join("index.html"), page)
+    minify::write_asset(&posts_dir.join("index.html"), &page)
 }
 
 fn post_items(posts: &[Post], templates: &Templates) -> io::Result<String> {
@@ -707,7 +707,7 @@ fn copy_dir_all(from: &Path, to: &Path) -> io::Result<()> {
         if entry.file_type()?.is_dir() {
             copy_dir_all(&entry.path(), &target)?;
         } else {
-            fs::copy(entry.path(), target)?;
+            minify::copy_file(&entry.path(), &target)?;
         }
     }
 
@@ -833,6 +833,16 @@ mod tests {
 
     static TEST_ID: AtomicUsize = AtomicUsize::new(0);
 
+    /// minify-html drops quotes around simple attribute values and sorts
+    /// attributes, so assertions compare a normalized form of the markup.
+    fn squash_html(html: &str) -> String {
+        html.replace("\"", "")
+    }
+
+    fn html_contains(html: &str, needle: &str) -> bool {
+        squash_html(html).contains(&squash_html(needle))
+    }
+
     fn temp_dir(test: &str) -> PathBuf {
         let id = TEST_ID.fetch_add(1, Ordering::Relaxed);
         let path =
@@ -907,13 +917,12 @@ mod tests {
         )
         .unwrap();
         fs::write(static_dir.join("fonts").join("test.woff2"), "font").unwrap();
-        let icons = static_dir.join("icons");
-        fs::create_dir_all(&icons).unwrap();
         fs::write(
-            icons.join("favicon.svg"),
+            static_dir.join("favicon.svg"),
             "<svg xmlns=\"http://www.w3.org/2000/svg\"/>",
         )
         .unwrap();
+        fs::write(static_dir.join("site.webmanifest"), "{}").unwrap();
 
         let options = BuildOptions {
             content_dir: content,
@@ -930,52 +939,73 @@ mod tests {
         assert!(!output.join("hidden").exists());
 
         let index = fs::read_to_string(output.join("index.html")).unwrap();
-        assert!(index.contains("rel=\"icon\" type=\"image/svg+xml\" href=\"/icons/favicon.svg\""));
-        assert!(index.contains("rel=\"manifest\" href=\"/icons/site.webmanifest\""));
-        assert!(index.contains("id=\"theme-toggle\""));
-        assert!(index.contains("data-copy-code=\"enabled\""));
+        assert!(html_contains(
+            &index,
+            "href=\"/favicon.svg\" rel=icon type=\"image/svg+xml\" sizes=\"any\""
+        ));
+        assert!(html_contains(
+            &index,
+            "href=\"/site.webmanifest\" rel=manifest"
+        ));
+        assert!(html_contains(&index, "id=\"theme-toggle\""));
+        assert!(html_contains(&index, "data-copy-code=\"enabled\""));
         assert!(index.contains("hollow-circle"));
         assert!(index.contains("solid-circle"));
-        assert!(index.contains("class=\"page-content\""));
-        assert!(index.contains("class=\"post-item\""));
-        assert!(index.contains("href=\"/posts/hello/\""));
+        assert!(html_contains(&index, "class=\"page-content\""));
+        assert!(html_contains(&index, "class=\"post-item\""));
+        assert!(html_contains(&index, "href=\"/posts/hello/\""));
         assert!(index.contains("Hello, world"));
-        assert!(index.contains("<time datetime=\"2025-01-02\">2025.01.02</time>"));
-        assert!(index.contains("href=\"/posts/\" class=\"posts-more\""));
+        assert!(html_contains(
+            &index,
+            "<time datetime=\"2025-01-02\">2025.01.02</time>"
+        ));
+        assert!(html_contains(
+            &index,
+            "class=\"posts-more\" href=\"/posts/\""
+        ));
 
         let posts_page = fs::read_to_string(output.join("posts").join("index.html")).unwrap();
-        assert!(posts_page.contains("<ul class=\"posts-list\">"));
-        assert!(posts_page.contains("class=\"post-item\""));
-        assert!(posts_page.contains("href=\"/posts/hello/\""));
-        assert!(!posts_page.contains("class=\"back-button\""));
-        assert!(!posts_page.contains("class=\"posts-more\""));
+        assert!(html_contains(&posts_page, "<ul class=\"posts-list\">"));
+        assert!(html_contains(&posts_page, "class=\"post-item\""));
+        assert!(html_contains(&posts_page, "href=\"/posts/hello/\""));
+        assert!(!html_contains(&posts_page, "class=\"back-button\""));
+        assert!(!html_contains(&posts_page, "class=\"posts-more\""));
 
         assert!(!output.join("hello").exists());
         let post =
             fs::read_to_string(output.join("posts").join("hello").join("index.html")).unwrap();
-        assert!(post.contains("class=\"post-container\""));
+        assert!(html_contains(&post, "class=\"post-container\""));
         assert!(!post.contains("<header>"));
-        assert!(post.contains("id=\"theme-toggle\""));
+        assert!(html_contains(&post, "id=\"theme-toggle\""));
         assert!(post.contains("post-theme-toggle"));
-        assert!(post.contains("class=\"toc-container\""));
-        assert!(post.contains("data-text=\"A Section\""));
-        assert!(!post.contains("toc-link\" title="));
-        assert!(!post.contains("toc-title\" title="));
-        assert!(post.contains("<h2 id=\"a-section\">A Section</h2>"));
+        assert!(html_contains(&post, "class=\"toc-container\""));
+        assert!(html_contains(&post, "data-text=\"A Section\""));
+        assert!(!html_contains(&post, "toc-link title="));
+        assert!(!html_contains(&post, "toc-title title="));
+        assert!(html_contains(&post, "<h2 id=\"a-section\">A Section</h2>"));
         assert!(post.contains("katex"));
         assert!(post.contains("A short summary."));
-        assert!(post.contains("og:image\" content=\"https://example.com/images/hello.png\""));
-        assert!(post.contains("rel=\"canonical\" href=\"https://example.com/posts/hello/\""));
-        assert!(post.contains("href=\"/\" class=\"back-button\""));
-        assert!(post.contains("<pre class=\"copy-code-block hl-code\">"));
-        assert!(post.contains("class=\"copy-code-wrapper\""));
-        assert!(post.contains("class=\"copy-code-block hl-code\""));
-        assert!(post.contains("class=\"copy-button\""));
+        assert!(html_contains(
+            &post,
+            "content=\"https://example.com/images/hello.png\" property=og:image"
+        ));
+        assert!(html_contains(
+            &post,
+            "href=\"https://example.com/posts/hello/\" rel=canonical"
+        ));
+        assert!(html_contains(&post, "class=\"back-button\" href=\"/\""));
+        assert!(html_contains(
+            &post,
+            "<pre class=\"copy-code-block hl-code\">"
+        ));
+        assert!(html_contains(&post, "class=\"copy-code-wrapper\""));
+        assert!(html_contains(&post, "class=\"copy-code-block hl-code\""));
+        assert!(html_contains(&post, "class=\"copy-button\""));
 
         let code_css = fs::read_to_string(output.join("code-theme.css")).unwrap();
         assert!(code_css.contains("html.dark .hl-code"));
         assert!(code_css.contains("html.light .hl-code"));
-        assert!(code_css.contains("background-color: #101010;"));
+        assert!(code_css.contains("background-color:#101010"));
 
         assert!(output.join("fonts").join("test.woff2").is_file());
         assert!(output.join("icons").join("favicon.svg").is_file());
@@ -1015,18 +1045,24 @@ mod tests {
         let index = fs::read_to_string(output.join("index.html")).unwrap();
         let posts_page = fs::read_to_string(output.join("posts").join("index.html")).unwrap();
 
-        assert_eq!(index.matches("class=\"post-item\"").count(), 4);
-        assert_eq!(posts_page.matches("class=\"post-item\"").count(), 5);
-        assert!(index.contains("href=\"/posts/post-5/\""));
-        assert!(index.contains("href=\"/posts/post-2/\""));
-        assert!(!index.contains("href=\"/posts/post-1/\""));
+        assert_eq!(squash_html(&index).matches("class=post-item").count(), 4);
+        assert_eq!(
+            squash_html(&posts_page).matches("class=post-item").count(),
+            5
+        );
+        assert!(html_contains(&index, "href=\"/posts/post-5/\""));
+        assert!(html_contains(&index, "href=\"/posts/post-2/\""));
+        assert!(!html_contains(&index, "href=\"/posts/post-1/\""));
         let post =
             fs::read_to_string(output.join("posts").join("post-5").join("index.html")).unwrap();
-        assert!(post.contains("og:image\" content=\"https://example.com/posts/post-5/og.png\""));
+        assert!(html_contains(
+            &post,
+            "content=\"https://example.com/posts/post-5/og.png\" property=og:image"
+        ));
 
-        assert!(posts_page.contains("href=\"/posts/post-5/\""));
-        assert!(index.contains("class=\"posts-more\""));
-        assert!(!posts_page.contains("class=\"posts-more\""));
+        assert!(html_contains(&posts_page, "href=\"/posts/post-5/\""));
+        assert!(html_contains(&index, "class=\"posts-more\""));
+        assert!(!html_contains(&posts_page, "class=\"posts-more\""));
 
         fs::remove_dir_all(root).unwrap();
     }

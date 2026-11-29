@@ -2,7 +2,7 @@
   const THEME_KEY = 'chiri-theme'
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
   const darkQuery = matchMedia('(prefers-color-scheme: dark)')
-  const FAVICON_URL = '/icons/favicon.svg'
+  const FAVICON_URL = '/favicon.svg'
   let faviconSvgPromise = null
   let faviconColor = null
   let faviconBlobUrl = null
