@@ -181,7 +181,8 @@ fn unknown_theme_falls_back_to_default() {
 #[test]
 fn mono_tm_theme_is_used_by_default() {
     let markdown = "```rust\nfn main() {}\n```\n";
-    let theme = load_theme(Path::new("themes/mono.tmTheme")).expect("mono.tmTheme should load");
+    let theme =
+        load_theme(Path::new("assets/themes/mono.tmTheme")).expect("mono.tmTheme should load");
     let html = render_with_theme_ref(markdown, &theme).html;
 
     assert_eq!(html, render(markdown).html);
@@ -204,7 +205,7 @@ fn classed_code_blocks_use_tokens_instead_of_inline_colors() {
 
 #[test]
 fn code_theme_css_is_scoped_to_a_selector() {
-    let mono = load_theme(Path::new("themes/mono.tmTheme")).unwrap();
+    let mono = load_theme(Path::new("assets/themes/mono.tmTheme")).unwrap();
     let css = code_theme_css(&mono, "html.dark").unwrap();
 
     assert!(css.contains("html.dark .hl-code"));

@@ -18,8 +18,9 @@ to `dist/` (gitignored):
 
 ```text
 site.toml                        Site title, author, description, website, themes, ...
-themes/mono.tmTheme              Built-in dark code theme (embedded in the binary)
-themes/rose-pine-dawn.tmTheme    Built-in light code theme (embedded in the binary)
+assets/og.typ                    Typst template for generated social images
+assets/fonts/                    Fonts embedded in the binary for OG rendering
+assets/themes/                   Code themes embedded in the binary
 content/about.md                 Optional intro on the index page
 content/posts/*.md               One page per post at dist/posts/<slug>/index.html
 dist/posts/index.html            Archive listing every post
@@ -30,6 +31,8 @@ static/fonts/                    Inter and Besley, copied from Chiri
 static/icons/                    SVG/PNG favicons, apple touch icon, web manifest
 static/CNAME                     Custom domain for GitHub Pages
 dist/code-theme.css              Generated light/dark code colors for the .hl-* spans
+dist/og.png                      Site-wide social image
+dist/posts/<slug>/og.png         Generated 2400×1260 social image for each post
 dist/                            Generated output
 ```
 
@@ -44,16 +47,17 @@ description = "A minimal static blog generated in Rust."
 language = "en-US"
 content_width = "35rem"
 website = "https://example.com"
-theme = "themes/mono.tmTheme"
-theme_light = "themes/rose-pine-dawn.tmTheme"
+theme = "assets/themes/mono.tmTheme"
+theme_light = "assets/themes/rose-pine-dawn.tmTheme"
 copy_code = true
 ```
 
 `theme` is the code theme for dark mode and `theme_light` the one for light mode.
-Either can be `themes/mono.tmTheme` / `themes/rose-pine-dawn.tmTheme` (both
-embedded in the binary), another `.tmTheme` path, or a built-in `syntect` theme
-name. The short names (`mono`, `rose-pine-dawn`) still work too. If
-`theme_light` is empty, `theme` is used for both modes. The build writes scoped
+Either can be `assets/themes/mono.tmTheme` /
+`assets/themes/rose-pine-dawn.tmTheme` (both embedded in the binary), another
+`.tmTheme` path, or a built-in `syntect` theme name. The short names (`mono`,
+`rose-pine-dawn`) and the old `themes/...` paths still work too. If `theme_light`
+is empty, `theme` is used for both modes. The build writes scoped
 rules for both themes into `dist/code-theme.css`; toggling the site theme swaps
 the code colors instantly without reloading. `copy_code = false` hides the
 code-block copy buttons (the equivalent of Chiri's `themeConfig.post.copyCode`).
@@ -76,8 +80,19 @@ image: /images/cover.png
 - `pubDate` (or `date`) — displayed date and sort key, formatted like Chiri
   (`2025.06.28`) and emitted in a `<time datetime="...">` element.
 - `description` — page and social description; falls back to the site description.
-- `image` — `og:image`/`twitter:image`; falls back to `/og.png`.
+- `image` — `og:image`/`twitter:image`; falls back to the post's generated
+  `/posts/<slug>/og.png` (the site index still uses `/og.png`).
 - `draft: true` — skips the post. Files starting with `_` are skipped too.
+
+### Generated social images
+
+`assets/og.typ` is compiled with
+[`typst-as-lib`](https://crates.io/crates/typst-as-lib) for every post (and once
+for the site). The template, favicon, and the Inter / JetBrains Mono Nerd Font
+fonts are embedded in the binary, so no Typst CLI, Node, or system fonts are
+needed. Each post gets `/posts/<slug>/og.png` at 2400×1260; its decorative rings
+are deterministic from the slug, so rebuilding a post does not change its image.
+`sys.inputs` receives the post title, publication date, site domain, and seed.
 
 The index page follows Chiri's structure: `.page-content` contains the header
 (with the site title and theme toggle), `<main>` with the optional `.about`
@@ -159,7 +174,7 @@ let rendered = render("# Hello\n");
 println!("{}", rendered.html);
 ```
 
-`render()` uses the embedded `themes/mono.tmTheme` by default. Use
+`render()` uses the embedded `assets/themes/mono.tmTheme` by default. Use
 `render_with_theme_ref()` with `load_theme()` to select another theme.
 
 ## Markdown features
@@ -233,9 +248,9 @@ per renderer. Invalid TeX becomes red error text instead of failing the build.
 ### Syntax highlighting
 
 Fenced and indented code blocks are highlighted with `syntect`. The default is
-the embedded `themes/mono.tmTheme`, whose colors appear verbatim in the generated
-`<pre style="background-color:...">` and inline `<span style="color:...">`
-elements. Unknown languages and indented blocks fall back to plain text.
+the embedded `assets/themes/mono.tmTheme`, whose colors appear verbatim in the
+generated `<pre style="background-color:...">` and inline
+`<span style="color:...">` elements. Unknown languages and indented blocks fall back to plain text.
 
 ## Deploy
 

@@ -29,7 +29,8 @@ use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use crate::{
-    DEFAULT_THEME_FILE, TocItem, code_theme_css, escape_html, render_classed, template, theme_for,
+    DEFAULT_THEME_FILE, TocItem, code_theme_css, escape_html, og, render_classed, template,
+    theme_for,
 };
 
 /// Number of posts shown on the home page.
@@ -191,6 +192,14 @@ pub fn build(options: &BuildOptions) -> io::Result<BuildSummary> {
     copy_dir_all(&options.static_dir, &options.output_dir)?;
     fs::write(options.output_dir.join("code-theme.css"), code_css)?;
 
+    let site_image = og::render_png(&og::Input {
+        title: options.config.title.clone(),
+        meta: String::new(),
+        site: site_label(&options.config.website),
+        seed: og::stable_seed("site"),
+    })?;
+    fs::write(options.output_dir.join("og.png"), site_image)?;
+
     let templates = Templates::new(&options.templates_dir);
     let header = templates.render(
         "header",
@@ -329,11 +338,26 @@ fn collect_posts(
             .filter(|description| !description.is_empty())
             .cloned()
             .unwrap_or_else(|| options.config.description.clone());
+        let generated_image = format!("/posts/{slug}/og.png");
         let image = metadata
             .get("image")
             .filter(|image| !image.is_empty())
             .cloned()
-            .unwrap_or_default();
+            .unwrap_or_else(|| generated_image.clone());
+
+        let post_dir = options.output_dir.join("posts").join(&slug);
+        fs::create_dir_all(&post_dir)?;
+        let post_image = og::render_png(&og::Input {
+            title: title.clone(),
+            meta: if datetime.is_empty() {
+                date.clone()
+            } else {
+                datetime.clone()
+            },
+            site: site_label(&options.config.website),
+            seed: og::stable_seed(&slug),
+        })?;
+        fs::write(post_dir.join("og.png"), post_image)?;
 
         let toc = render_toc(&rendered.toc);
         let body = templates.render(
@@ -368,8 +392,6 @@ fn collect_posts(
             },
         )?;
 
-        let post_dir = options.output_dir.join("posts").join(&slug);
-        fs::create_dir_all(&post_dir)?;
         fs::write(post_dir.join("index.html"), page)?;
 
         posts.push(Post {
@@ -558,6 +580,21 @@ fn wrap_page(
             ("footer", page.footer.to_owned()),
         ]),
     )
+}
+
+/// Human-readable domain used in generated OG images.
+fn site_label(website: &str) -> String {
+    let trimmed = website.trim();
+    let without_scheme = trimmed
+        .strip_prefix("https://")
+        .or_else(|| trimmed.strip_prefix("http://"))
+        .unwrap_or(trimmed);
+    let label = without_scheme.trim_end_matches('/');
+    if label.is_empty() {
+        "example.com".to_owned()
+    } else {
+        label.to_owned()
+    }
 }
 
 /// Build Chiri-style metadata tags from post/site front matter.
@@ -872,8 +909,11 @@ mod tests {
         fs::write(static_dir.join("fonts").join("test.woff2"), "font").unwrap();
         let icons = static_dir.join("icons");
         fs::create_dir_all(&icons).unwrap();
-        fs::write(icons.join("favicon.svg"), "<svg xmlns=\"http://www.w3.org/2000/svg\"/>")
-            .unwrap();
+        fs::write(
+            icons.join("favicon.svg"),
+            "<svg xmlns=\"http://www.w3.org/2000/svg\"/>",
+        )
+        .unwrap();
 
         let options = BuildOptions {
             content_dir: content,
@@ -939,6 +979,8 @@ mod tests {
 
         assert!(output.join("fonts").join("test.woff2").is_file());
         assert!(output.join("icons").join("favicon.svg").is_file());
+        assert!(output.join("og.png").is_file());
+        assert!(output.join("posts").join("hello").join("og.png").is_file());
 
         fs::remove_dir_all(root).unwrap();
     }
@@ -978,6 +1020,10 @@ mod tests {
         assert!(index.contains("href=\"/posts/post-5/\""));
         assert!(index.contains("href=\"/posts/post-2/\""));
         assert!(!index.contains("href=\"/posts/post-1/\""));
+        let post =
+            fs::read_to_string(output.join("posts").join("post-5").join("index.html")).unwrap();
+        assert!(post.contains("og:image\" content=\"https://example.com/posts/post-5/og.png\""));
+
         assert!(posts_page.contains("href=\"/posts/post-5/\""));
         assert!(index.contains("class=\"posts-more\""));
         assert!(!posts_page.contains("class=\"posts-more\""));

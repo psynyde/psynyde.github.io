@@ -9,3 +9,8 @@ katex-rs = "0.3"
 pulldown-cmark = "0.13"
 # Pure-Rust regex engine; avoids the optional `onig` C dependency.
 syntect = { version = "5.3", default-features = false, features = ["default-fancy"] }
+tiny-skia = "0.12"
+typst = "0.15.1"
+typst-as-lib = "0.18.0"
+typst-layout = "0.15.1"
+typst-render = "0.15.1"

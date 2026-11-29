@@ -18,6 +18,7 @@
 
 #![forbid(unsafe_code)]
 
+pub mod og;
 pub mod site;
 pub mod template;
 
@@ -51,11 +52,12 @@ const COPY_CODE_BUTTON: &str =
 static SYNTAX_SET: LazyLock<SyntaxSet> = LazyLock::new(SyntaxSet::load_defaults_newlines);
 static THEME_SET: LazyLock<ThemeSet> = LazyLock::new(ThemeSet::load_defaults);
 static MONO_THEME: LazyLock<Theme> = LazyLock::new(|| {
-    let mut reader = std::io::Cursor::new(include_bytes!("../themes/mono.tmTheme"));
+    let mut reader = std::io::Cursor::new(include_bytes!("../assets/themes/mono.tmTheme"));
     ThemeSet::load_from_reader(&mut reader).expect("mono.tmTheme should be valid")
 });
 static ROSE_PINE_DAWN_THEME: LazyLock<Theme> = LazyLock::new(|| {
-    let mut reader = std::io::Cursor::new(include_bytes!("../themes/rose-pine-dawn.tmTheme"));
+    let mut reader =
+        std::io::Cursor::new(include_bytes!("../assets/themes/rose-pine-dawn.tmTheme"));
     ThemeSet::load_from_reader(&mut reader).expect("rose-pine-dawn.tmTheme should be valid")
 });
 static KATEX_CONTEXT: LazyLock<KatexContext> = LazyLock::new(KatexContext::default);
@@ -206,20 +208,23 @@ pub fn load_theme(path: &Path) -> io::Result<Theme> {
 
 /// Resolve a theme name or `.tmTheme` path from site configuration.
 ///
-/// `mono`, `mono.tmTheme`, and `themes/mono.tmTheme` use the embedded default;
-/// the same applies to `rose-pine-dawn` and its `.tmTheme` paths. Other paths
+/// `mono`, `mono.tmTheme`, and `assets/themes/mono.tmTheme` use the embedded
+/// default; the same applies to `rose-pine-dawn` and its `.tmTheme` paths. The
+/// older `themes/...` spellings still work for existing configs. Other paths
 /// are loaded from disk; anything else is looked up in syntect's built-in
 /// themes.
 pub fn theme_for(name_or_path: &str) -> io::Result<Theme> {
     if name_or_path.eq_ignore_ascii_case("mono")
         || name_or_path == DEFAULT_THEME_FILE
         || name_or_path == "themes/mono.tmTheme"
+        || name_or_path == "assets/themes/mono.tmTheme"
     {
         return Ok(MONO_THEME.clone());
     }
     if name_or_path.eq_ignore_ascii_case("rose-pine-dawn")
         || name_or_path == "rose-pine-dawn.tmTheme"
         || name_or_path == "themes/rose-pine-dawn.tmTheme"
+        || name_or_path == "assets/themes/rose-pine-dawn.tmTheme"
     {
         return Ok(ROSE_PINE_DAWN_THEME.clone());
     }
